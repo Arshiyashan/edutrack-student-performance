@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:alpine
+    container_name: student_db
+    restart: always
+    environment:
+      POSTGRES_DB: student_predictions
+      POSTGRES_USER: student_user
+      POSTGRES_PASSWORD: student_password
+    # Host port 5433 to avoid conflicts with any local Postgres on 5432
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./docker/init:/docker-entrypoint-initdb.d
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: student_backend
+    restart: always
+    environment:
+      PORT: 5000
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: student_predictions
+      PGUSER: student_user
+      PGPASSWORD: student_password
+      CORS_ORIGIN: http://localhost:3000
+    depends_on:
+      - db
+    ports:
+      - "5001:5000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: student_frontend
+    restart: always
+    environment:
+      VITE_API_BASE_URL: http://localhost:5001
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+networks:
+  default:
+    name: student_network
